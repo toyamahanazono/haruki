@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DH評価管理システム</title>
+  <style>
+    :root {
+      --primary: #0d7377;
+      --primary-dark: #065a5e;
+      --primary-light: #e0f5f5;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --text: #1a202c;
+      --text-secondary: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --score1: #ef4444;
+      --score2: #f97316;
+      --score3: #eab308;
+      --score4: #22c55e;
+      --score5: #0d9488;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* === Header === */
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .header-title span { font-size: 22px; }
+    .header-nav { display: flex; gap: 4px; }
+    .header-nav button {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+    .header-nav button:hover { background: rgba(255,255,255,0.25); }
+    .header-nav button.active { background: rgba(255,255,255,0.3); }
+
+    /* === Main Container === */
+    .main { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; }
+
+    /* === Breadcrumb === */
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+    .breadcrumb a {
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .breadcrumb .sep { color: #cbd5e1; }
+
+    /* === Cards === */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    /* === Staff List === */
+    .staff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .staff-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      border: 2px solid transparent;
+    }
+    .staff-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--primary-light);
+    }
+    .staff-card-name {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .staff-card-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .staff-card-score {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 700;
+      color: white;
+    }
+    .score-badge.no-data { background: #cbd5e1; font-size: 12px; }
+    .score-label-pair { font-size: 11px; color: var(--text-secondary); line-height: 1.3; }
+
+    .add-staff-card {
+      background: var(--primary-light);
+      border: 2px dashed var(--primary);
+      border-radius: var(--radius);
+      padding: 20px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 130px;
+      transition: background 0.2s;
+      color: var(--primary);
+    }
+    .add-staff-card:hover { background: #cceeed; }
+    .add-staff-card .plus { font-size: 32px; font-weight: 300; margin-bottom: 4px; }
+
+    /* === Section Title === */
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* === Buttons === */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline {
+      background: white;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-danger { background: white; color: var(--danger); border: 1.5px solid var(--danger); }
+    .btn-danger:hover { background: var(--danger-light); }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+    }
+    .btn-ghost:hover { background: #f1f5f9; color: var(--text); }
+
+    /* === Evaluation Tabs === */
+    .eval-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 24px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .eval-tab {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+    }
+    .eval-tab.active {
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .eval-tab.self-tab.active { color: #2563eb; }
+    .eval-tab.director-tab.active { color: #dc2626; }
+    .eval-tab.compare-tab.active { color: #7c3aed; }
+
+    /* === Score Item === */
+    .score-item {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+    .score-item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .score-item-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .score-item-number {
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: #f1f5f9;
+      padding: 2px 10px;
+      border-radius: 12px;
+    }
+    .info-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid #cbd5e1;
+      background: white;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
+    .info-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+    .score-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    .score-btn {
+      flex: 1;
+      height: 48px;
+      min-width: 48px;
+      max-width: 72px;
+      border-radius: 10px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      color: #94a3b8;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+    .score-btn:hover { border-color: #94a3b8; color: #64748b; transform: scale(1.05); }
+    .score-btn:active { transform: scale(0.95); }
+    .score-btn.selected {
+      color: white;
+      border-color: transparent;
+      transform: scale(1.08);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .score-btn.selected[data-score="1"] { background: var(--score1); }
+    .score-btn.selected[data-score="2"] { background: var(--score2); }
+    .score-btn.selected[data-score="3"] { background: var(--score3); color: #1a202c; }
+    .score-btn.selected[data-score="4"] { background: var(--score4); }
+    .score-btn.selected[data-score="5"] { background: var(--score5); }
+
+    .score-hint {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 10px;
+      color: #94a3b8;
+      padding: 0 4px;
+    }
+
+    /* === Totals === */
+    .totals-bar {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      margin: 20px 0;
+      box-shadow: var(--shadow-lg);
+    }
+    .total-item { text-align: center; }
+    .total-label { font-size: 12px; opacity: 0.85; margin-bottom: 4px; }
+    .total-value { font-size: 28px; font-weight: 800; }
+    .total-value .unit { font-size: 14px; font-weight: 500; opacity: 0.8; }
+
+    /* === Comment === */
+    .comment-area {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+    .comment-area:focus { outline: none; border-color: var(--primary); }
+    .comment-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text-secondary); }
+
+    /* === History List === */
+    .eval-history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 2px solid transparent;
+    }
+    .eval-history-item:hover {
+      border-color: var(--primary-light);
+      box-shadow: var(--shadow-lg);
+    }
+    .eval-history-period { font-weight: 700; font-size: 15px; }
+    .eval-history-scores {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+    }
+    .eval-history-scores .self-score { color: #2563eb; }
+    .eval-history-scores .director-score { color: #dc2626; }
+
+    /* === Radar Chart === */
+    .radar-container {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    .radar-legend {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .radar-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .radar-legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    /* === Comparison Table === */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      margin-top: 16px;
+    }
+    .compare-table th, .compare-table td {
+      padding: 10px 12px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .compare-table th {
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .compare-table .cat-name { text-align: left; font-weight: 600; }
+    .compare-table .self-col { color: #2563eb; }
+    .compare-table .dir-col { color: #dc2626; }
+    .compare-table .diff-pos { color: #16a34a; font-weight: 600; }
+    .compare-table .diff-neg { color: #dc2626; font-weight: 600; }
+    .compare-table tfoot td { font-weight: 700; border-top: 2px solid var(--border); }
+
+    /* === Overview Table === */
+    .overview-table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .overview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 700px;
+    }
+    .overview-table th, .overview-table td {
+      padding: 8px 10px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .overview-table th {
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--text-secondary);
+      position: sticky;
+      top: 0;
+    }
+    .overview-table .staff-name-col {
+      text-align: left;
+      font-weight: 600;
+      position: sticky;
+      left: 0;
+      background: white;
+      z-index: 1;
+    }
+    .overview-table .type-self { color: #2563eb; font-size: 11px; }
+    .overview-table .type-dir { color: #dc2626; font-size: 11px; }
+    .overview-table .avg-col { font-weight: 700; }
+    .overview-cell { min-width: 36px; }
+
+    /* === Modal === */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal-content {
+      background: white;
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+    .modal-close {
+      position: absolute;
+      top: 12px; right: 16px;
+      background: none; border: none;
+      font-size: 24px; cursor: pointer;
+      color: var(--text-secondary);
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+
+    /* === Criteria List === */
+    .criteria-list { list-style: none; padding: 0; }
+    .criteria-list li {
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .criteria-list li .criteria-score {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+      color: white;
+    }
+    .criteria-list li:nth-child(1) .criteria-score { background: var(--score1); }
+    .criteria-list li:nth-child(2) .criteria-score { background: var(--score2); }
+    .criteria-list li:nth-child(3) .criteria-score { background: var(--score3); color: #1a202c; }
+    .criteria-list li:nth-child(4) .criteria-score { background: var(--score4); }
+    .criteria-list li:nth-child(5) .criteria-score { background: var(--score5); }
+    .criteria-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #fffbeb;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    /* === Input === */
+    .input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .input:focus { outline: none; border-color: var(--primary); }
+    .form-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; display: block; }
+
+    /* === Select === */
+    .select {
+      padding: 8px 32px 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: white;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+    .select:focus { outline: none; border-color: var(--primary); }
+
+    /* === Toast === */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1e293b;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 2000;
+      transition: transform 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.hidden { display: block; pointer-events: none; }
+
+    /* === Empty State === */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+    }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* === Data Management === */
+    .data-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .data-stat {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .data-stat-item { text-align: center; }
+    .data-stat-value { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .data-stat-label { font-size: 12px; color: var(--text-secondary); }
+
+    /* === Utility === */
+    .mb-8 { margin-bottom: 8px; }
+    .mb-16 { margin-bottom: 16px; }
+    .mb-24 { margin-bottom: 24px; }
+    .mt-16 { margin-top: 16px; }
+    .text-center { text-align: center; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .gap-8 { gap: 8px; }
+
+    /* === Responsive === */
+    @media (max-width: 640px) {
+      .header { padding: 0 12px; }
+      .header-title { font-size: 15px; }
+      .header-nav button { padding: 6px 10px; font-size: 11px; }
+      .main { padding: 12px 10px 30px; }
+      .staff-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+      .staff-card { padding: 14px; }
+      .staff-card-name { font-size: 15px; }
+      .score-btn { height: 44px; font-size: 16px; }
+      .totals-bar { padding: 14px 16px; flex-wrap: wrap; gap: 12px; }
+      .total-value { font-size: 22px; }
+      .eval-history-scores { flex-direction: column; gap: 4px; }
+      .compare-table { font-size: 12px; }
+      .compare-table th, .compare-table td { padding: 8px 6px; }
+      .data-actions { flex-direction: column; }
+      .data-actions .btn { width: 100%; }
+    }
+
+    /* === Print === */
+    @media print {
+      .header, .breadcrumb, .btn, .header-nav, .eval-tabs, .modal-overlay, .toast { display: none !important; }
+      body { background: white; }
+      .main { max-width: 100%; padding: 0; }
+      .card, .score-item { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+      .score-btn { border: 1px solid #ccc !important; }
+      .score-btn.selected { border: 2px solid #333 !important; }
+      .totals-bar { background: #f0f0f0 !important; color: black !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div id="modal-overlay" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal-content" id="modal-content"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<input type="file" id="import-file" accept=".json" style="display:none">
+
+<script>
+'use strict';
+
+// === Evaluation Categories ===
+const CATEGORIES = [
+  {
+    id: 'smile', name: '笑顔・態度',
+    criteria: [
+      '他人にきつい態度をとっている',
+      '欠勤を3回以上している',
+      '笑顔がある',
+      'しっかりと意見が言える、人当たりが良い',
+      'おもてなしをしている'
+    ], note: ''
+  },
+  {
+    id: 'assist', name: 'アシスト',
+    criteria: [
+      'アシストにつけない',
+      'アシストの準備ができていない',
+      '一通りできている',
+      'ドクターが治療しやすいよう配慮できている',
+      'ドクターの癖を把握し先を読んで準備している'
+    ], note: ''
+  },
+  {
+    id: 'initiative', name: '取り組み',
+    criteria: [
+      '指示がないと行動できない',
+      '決まった業務しかしない',
+      '与えられた業務はこなしている',
+      '自分から課題を見つけて取り組んでいる',
+      '改善提案や新しい取り組みを積極的にしている'
+    ], note: ''
+  },
+  {
+    id: 'teamwork', name: 'チームワーク',
+    criteria: [
+      '単独行動が多く協力できていない',
+      '自分の業務しかしない',
+      '頼まれれば手伝う',
+      '周囲の状況を見て自ら手伝っている',
+      'チーム全体を見て率先してサポートしている'
+    ], note: ''
+  },
+  {
+    id: 'efficiency', name: '時短意識',
+    criteria: [
+      '時間を全く意識していない',
+      '時間に遅れることが多い',
+      '決められた時間は守っている',
+      '効率よく時間を使う工夫をしている',
+      '時間短縮のための改善を提案・実行している'
+    ], note: ''
+  },
+  {
+    id: 'study', name: '勉強会参加',
+    criteria: [
+      '参加 0回',
+      '参加 1回',
+      '参加 2回',
+      '参加 3回',
+      '参加 4回以上'
+    ],
+    note: '勉強会参加は、内容と感想をまとめて提出（LINEにて報告）して参加と認めます。医院側で開催した勉強会はカウントに含まれません。'
+  },
+  {
+    id: 'positive', name: '愚痴を言わない',
+    criteria: [
+      '頻繁に愚痴・陰口を言っている',
+      '時々ネガティブな発言がある',
+      '普通（目立った愚痴はない）',
+      '前向きな発言が多い',
+      '常にポジティブでチームの雰囲気を良くしている'
+    ], note: ''
+  },
+  {
+    id: 'cleanliness', name: '清潔さ',
+    criteria: [
+      '身だしなみ・整理整頓ができていない',
+      '指摘されないと気づかない',
+      '最低限の清潔さは保っている',
+      '常に清潔感があり周囲も整えている',
+      '院内の美化・衛生管理に積極的に取り組んでいる'
+    ], note: ''
+  }
+];
+
+// === State ===
+let state = {
+  view: 'staff-list',
+  staffList: [],
+  evaluations: [],
+  selectedStaffId: null,
+  selectedEvalId: null,
+  evalTab: 'self',
+  overviewPeriod: getCurrentPeriod(),
+  editingScores: {},
+  editingComment: ''
+};
+
+function getCurrentPeriod() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatPeriod(p) {
+  const [y, m] = p.split('-');
+  return `${y}年${parseInt(m)}月`;
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2, 6);
+}
+
+// === Data Persistence ===
+const STORAGE_KEY = 'dh_eval_data_v1';
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      state.staffList = data.staffList || [];
+      state.evaluations = data.evaluations || [];
+    }
+  } catch (e) {
+    console.error('Failed to load data:', e);
+  }
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      staffList: state.staffList,
+      evaluations: state.evaluations
+    }));
+  } catch (e) {
+    console.error('Failed to save data:', e);
+  }
+}
+
+// === Navigation ===
+function navigate(view, params = {}) {
+  state.view = view;
+  Object.assign(state, params);
+  render();
+  window.scrollTo(0, 0);
+}
+
+// === Utility ===
+function getScoreColor(avg) {
+  if (avg >= 4.5) return 'var(--score5)';
+  if (avg >= 3.5) return 'var(--score4)';
+  if (avg >= 2.5) return 'var(--score3)';
+  if (avg >= 1.5) return 'var(--score2)';
+  return 'var(--score1)';
+}
+
+function calcTotal(scores) {
+  return CATEGORIES.reduce((sum, c) => sum + (scores[c.id] || 0), 0);
+}
+
+function calcAvg(scores) {
+  const filled = CATEGORIES.filter(c => scores[c.id] > 0);
+  if (filled.length === 0) return 0;
+  const total = filled.reduce((sum, c) => sum + scores[c.id], 0);
+  return total / filled.length;
+}
+
+function countFilled(scores) {
+  return CATEGORIES.filter(c => scores[c.id] > 0).length;
+}
+
+function getLatestEval(staffId) {
+  const evals = state.evaluations
+    .filter(e => e.staffId === staffId)
+    .sort((a, b) => b.period.localeCompare(a.period));
+  return evals[0] || null;
+}
+
+function getStaffEvals(staffId) {
+  return state.evaluations
+    .filter(e => e.staffId === staffId)
+    .sort((a, b) => b.period.localeCompare(a.period));
+}
+
+function getStaffById(id) {
+  return state.staffList.find(s => s.id === id);
+}
+
+function getEvalById(id) {
+  return state.evaluations.find(e => e.id === id);
+}
+
+function getAvailablePeriods() {
+  const periods = new Set(state.evaluations.map(e => e.period));
+  periods.add(getCurrentPeriod());
+  return Array.from(periods).sort().reverse();
+}
+
+// === Toast ===
+function showToast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// === Modal ===
+function showModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+// === Render: Header ===
+function renderHeader() {
+  return `
+    <div class="header">
+      <div class="header-title" onclick="navigate('staff-list')">
+        <span>&#x1f9f7;</span> DH評価管理
+      </div>
+      <div class="header-nav">
+        <button class="${state.view === 'staff-list' || state.view === 'staff-detail' || state.view === 'evaluation' ? 'active' : ''}" onclick="navigate('staff-list')">ホーム</button>
+        <button class="${state.view === 'overview' ? 'active' : ''}" onclick="navigate('overview')">全体概要</button>
+        <button class="${state.view === 'data' ? 'active' : ''}" onclick="navigate('data')">データ管理</button>
+      </div>
+    </div>
+  `;
+}
+
+// === Render: Staff List ===
+function renderStaffList() {
+  let cards = '';
+
+  state.staffList.forEach(staff => {
+    const latest = getLatestEval(staff.id);
+    let scoreHtml = '';
+    if (latest) {
+      const selfAvg = calcAvg(latest.selfScores);
+      const dirAvg = calcAvg(latest.directorScores);
+      const hasSelf = countFilled(latest.selfScores) > 0;
+      const hasDir = countFilled(latest.directorScores) > 0;
+      scoreHtml = `
+        <div class="staff-card-score">
+          ${hasSelf ? `<div>
+            <div class="score-badge" style="background:${getScoreColor(selfAvg)}; width:40px; height:40px; font-size:15px;">${selfAvg.toFixed(1)}</div>
+            <div style="font-size:10px;color:#64748b;text-align:center;margin-top:2px;">自己</div>
+          </div>` : ''}
+          ${hasDir ? `<div>
+            <div class="score-badge" style="background:${getScoreColor(dirAvg)}; width:40px; height:40px; font-size:15px;">${dirAvg.toFixed(1)}</div>
+            <div style="font-size:10px;color:#64748b;text-align:center;margin-top:2px;">院長</div>
+          </div>` : ''}
+        </div>
+        <div class="staff-card-meta" style="margin-top:6px;">${formatPeriod(latest.period)}</div>
+      `;
+    } else {
+      scoreHtml = '<div class="staff-card-meta" style="margin-top:8px;">評価なし</div>';
+    }
+
+    cards += `
+      <div class="staff-card" onclick="navigate('staff-detail', {selectedStaffId:'${staff.id}'})">
+        <div class="staff-card-name">${escapeHtml(staff.name)}</div>
+        ${scoreHtml}
+      </div>
+    `;
+  });
+
+  cards += `
+    <div class="add-staff-card" onclick="showAddStaffModal()">
+      <div class="plus">+</div>
+      <div style="font-size:13px;font-weight:600;">スタッフ追加</div>
+    </div>
+  `;
+
+  return `
+    <div class="main">
+      <div class="section-title">スタッフ一覧</div>
+      <div class="staff-grid">${cards}</div>
+    </div>
+  `;
+}
+
+// === Render: Staff Detail ===
+function renderStaffDetail() {
+  const staff = getStaffById(state.selectedStaffId);
+  if (!staff) return '<div class="main"><p>スタッフが見つかりません</p></div>';
+
+  const evals = getStaffEvals(staff.id);
+
+  let historyHtml = '';
+  if (evals.length === 0) {
+    historyHtml = `
+      <div class="empty-state">
+        <div class="icon">&#x1f4cb;</div>
+        <p>まだ評価がありません</p>
+      </div>
+    `;
+  } else {
+    evals.forEach(ev => {
+      const selfAvg = calcAvg(ev.selfScores);
+      const dirAvg = calcAvg(ev.directorScores);
+      const hasSelf = countFilled(ev.selfScores) > 0;
+      const hasDir = countFilled(ev.directorScores) > 0;
+      historyHtml += `
+        <div class="eval-history-item" onclick="openEvaluation('${ev.id}')">
+          <div class="eval-history-period">${formatPeriod(ev.period)}</div>
+          <div class="eval-history-scores">
+            ${hasSelf ? `<span class="self-score">自己: ${selfAvg.toFixed(1)}</span>` : '<span style="color:#94a3b8">自己: -</span>'}
+            ${hasDir ? `<span class="director-score">院長: ${dirAvg.toFixed(1)}</span>` : '<span style="color:#94a3b8">院長: -</span>'}
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  return `
+    <div class="main">
+      <div class="breadcrumb">
+        <a onclick="navigate('staff-list')">ホーム</a>
+        <span class="sep">&#x203a;</span>
+        <span>${escapeHtml(staff.name)}</span>
+      </div>
+      <div class="section-title">
+        <span>${escapeHtml(staff.name)}</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="showEditStaffModal('${staff.id}')">名前変更</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDeleteStaff('${staff.id}')">削除</button>
+        </div>
+      </div>
+      <div class="mb-16">
+        <button class="btn btn-primary" onclick="showNewEvalModal('${staff.id}')">&#x2795; 新規評価を作成</button>
+      </div>
+      <div class="section-title" style="font-size:16px;">評価履歴</div>
+      ${historyHtml}
+    </div>
+  `;
+}
+
+// === Render: Evaluation Form ===
+function renderEvaluation() {
+  const ev = getEvalById(state.selectedEvalId);
+  if (!ev) return '<div class="main"><p>評価が見つかりません</p></div>';
+
+  const staff = getStaffById(ev.staffId);
+  if (!staff) return '<div class="main"><p>スタッフが見つかりません</p></div>';
+
+  const tab = state.evalTab;
+  const isCompare = tab === 'compare';
+  const scores = isCompare ? {} : (tab === 'self' ? ev.selfScores : ev.directorScores);
+  const comment = tab === 'self' ? ev.selfComment : (tab === 'director' ? ev.directorComment : '');
+
+  let itemsHtml = '';
+
+  if (isCompare) {
+    itemsHtml = renderCompareView(ev);
+  } else {
+    CATEGORIES.forEach((cat, idx) => {
+      const currentScore = scores[cat.id] || 0;
+      let buttonsHtml = '';
+      for (let s = 1; s <= 5; s++) {
+        const selected = currentScore === s ? 'selected' : '';
+        buttonsHtml += `<button class="score-btn ${selected}" data-score="${s}" data-cat="${cat.id}" onclick="setScore('${cat.id}', ${s})">${s}</button>`;
+      }
+
+      itemsHtml += `
+        <div class="score-item">
+          <div class="score-item-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="score-item-number">${idx + 1}</span>
+              <span class="score-item-name">${cat.name}</span>
+            </div>
+            <button class="info-btn" onclick="showCriteriaModal('${cat.id}')" title="評価基準を見る">?</button>
+          </div>
+          <div class="score-buttons">${buttonsHtml}</div>
+          <div class="score-hint"><span>できていない</span><span>素晴らしい</span></div>
+        </div>
+      `;
+    });
+
+    const total = calcTotal(scores);
+    const avg = calcAvg(scores);
+    const maxTotal = CATEGORIES.length * 5;
+    const filled = countFilled(scores);
+
+    itemsHtml += `
+      <div class="totals-bar">
+        <div class="total-item">
+          <div class="total-label">回答数</div>
+          <div class="total-value">${filled} <span class="unit">/ ${CATEGORIES.length}</span></div>
+        </div>
+        <div class="total-item">
+          <div class="total-label">総合ポイント</div>
+          <div class="total-value">${total} <span class="unit">/ ${maxTotal}</span></div>
+        </div>
+        <div class="total-item">
+          <div class="total-label">平均ポイント</div>
+          <div class="total-value">${filled > 0 ? avg.toFixed(1) : '-'}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="comment-label">${tab === 'self' ? '自己' : '院長'}コメント</div>
+        <textarea class="comment-area" id="eval-comment" placeholder="コメントを入力..."
+          onchange="saveComment(this.value)">${escapeHtml(comment)}</textarea>
+      </div>
+      <div style="margin-top:16px;text-align:center;">
+        <button class="btn btn-primary" onclick="saveCurrentEval()" style="padding:12px 40px;font-size:16px;">
+          &#x1f4be; 保存する
+        </button>
+      </div>
+    `;
+  }
+
+  const hasSelf = countFilled(ev.selfScores) > 0;
+  const hasDir = countFilled(ev.directorScores) > 0;
+
+  return `
+    <div class="main">
+      <div class="breadcrumb">
+        <a onclick="navigate('staff-list')">ホーム</a>
+        <span class="sep">&#x203a;</span>
+        <a onclick="navigate('staff-detail', {selectedStaffId:'${staff.id}'})">${escapeHtml(staff.name)}</a>
+        <span class="sep">&#x203a;</span>
+        <span>${formatPeriod(ev.period)}</span>
+      </div>
+
+      <div class="section-title">
+        <span>${escapeHtml(staff.name)} - ${formatPeriod(ev.period)}</span>
+        <button class="btn btn-danger btn-sm" onclick="confirmDeleteEval('${ev.id}')">この評価を削除</button>
+      </div>
+
+      <div class="eval-tabs">
+        <button class="eval-tab self-tab ${tab === 'self' ? 'active' : ''}" onclick="switchEvalTab('self')">
+          自己評価${hasSelf ? ' (' + calcAvg(ev.selfScores).toFixed(1) + ')' : ''}
+        </button>
+        <button class="eval-tab director-tab ${tab === 'director' ? 'active' : ''}" onclick="switchEvalTab('director')">
+          院長評価${hasDir ? ' (' + calcAvg(ev.directorScores).toFixed(1) + ')' : ''}
+        </button>
+        <button class="eval-tab compare-tab ${tab === 'compare' ? 'active' : ''}" onclick="switchEvalTab('compare')">
+          比較
+        </button>
+      </div>
+
+      ${itemsHtml}
+    </div>
+  `;
+}
+
+// === Render: Compare View ===
+function renderCompareView(ev) {
+  const selfScores = ev.selfScores;
+  const dirScores = ev.directorScores;
+
+  let radarSvg = renderRadarChart(selfScores, dirScores);
+
+  let tableRows = '';
+  CATEGORIES.forEach(cat => {
+    const s = selfScores[cat.id] || 0;
+    const d = dirScores[cat.id] || 0;
+    const diff = s > 0 && d > 0 ? d - s : null;
+    let diffHtml = '-';
+    if (diff !== null) {
+      if (diff > 0) diffHtml = `<span class="diff-pos">+${diff}</span>`;
+      else if (diff < 0) diffHtml = `<span class="diff-neg">${diff}</span>`;
+      else diffHtml = '0';
+    }
+    tableRows += `
+      <tr>
+        <td class="cat-name">${cat.name}</td>
+        <td class="self-col">${s > 0 ? s : '-'}</td>
+        <td class="dir-col">${d > 0 ? d : '-'}</td>
+        <td>${diffHtml}</td>
+      </tr>
+    `;
+  });
+
+  const selfTotal = calcTotal(selfScores);
+  const dirTotal = calcTotal(dirScores);
+  const selfAvg = calcAvg(selfScores);
+  const dirAvg = calcAvg(dirScores);
+  const hasSelf = countFilled(selfScores) > 0;
+  const hasDir = countFilled(dirScores) > 0;
+
+  return `
+    <div class="card">
+      <div class="radar-container">${radarSvg}</div>
+      <div class="radar-legend">
+        <div class="radar-legend-item">
+          <div class="radar-legend-dot" style="background:#3b82f6;"></div> 自己評価
+        </div>
+        <div class="radar-legend-item">
+          <div class="radar-legend-dot" style="background:#ef4444;"></div> 院長評価
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th style="text-align:left;">評価項目</th>
+            <th>自己</th>
+            <th>院長</th>
+            <th>差</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+        <tfoot>
+          <tr>
+            <td class="cat-name">合計</td>
+            <td class="self-col">${hasSelf ? selfTotal : '-'}</td>
+            <td class="dir-col">${hasDir ? dirTotal : '-'}</td>
+            <td>${hasSelf && hasDir ? (dirTotal - selfTotal > 0 ? '+' : '') + (dirTotal - selfTotal) : '-'}</td>
+          </tr>
+          <tr>
+            <td class="cat-name">平均</td>
+            <td class="self-col">${hasSelf ? selfAvg.toFixed(1) : '-'}</td>
+            <td class="dir-col">${hasDir ? dirAvg.toFixed(1) : '-'}</td>
+            <td>${hasSelf && hasDir ?
+              ((dirAvg - selfAvg) > 0 ? '<span class="diff-pos">+' + (dirAvg - selfAvg).toFixed(1) + '</span>' :
+               (dirAvg - selfAvg) < 0 ? '<span class="diff-neg">' + (dirAvg - selfAvg).toFixed(1) + '</span>' : '0')
+              : '-'}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    ${ev.selfComment ? `<div class="card mt-16"><div class="comment-label">自己コメント</div><p style="font-size:14px;">${escapeHtml(ev.selfComment)}</p></div>` : ''}
+    ${ev.directorComment ? `<div class="card mt-16"><div class="comment-label">院長コメント</div><p style="font-size:14px;">${escapeHtml(ev.directorComment)}</p></div>` : ''}
+  `;
+}
+
+// === Render: Radar Chart ===
+function renderRadarChart(selfScores, dirScores) {
+  const size = 320;
+  const cx = size / 2;
+  const cy = size / 2;
+  const maxR = size * 0.32;
+  const n = CATEGORIES.length;
+
+  const angles = CATEGORIES.map((_, i) => (2 * Math.PI * i / n) - Math.PI / 2);
+
+  const getPoint = (angle, score) => ({
+    x: cx + (score / 5) * maxR * Math.cos(angle),
+    y: cy + (score / 5) * maxR * Math.sin(angle)
+  });
+
+  let gridSvg = '';
+  for (let level = 1; level <= 5; level++) {
+    const points = angles.map(a => {
+      const p = getPoint(a, level);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+    gridSvg += `<polygon points="${points}" fill="none" stroke="#e2e8f0" stroke-width="${level === 3 ? 1.5 : 0.8}"/>`;
+  }
+
+  let axisSvg = '';
+  angles.forEach(a => {
+    const p = getPoint(a, 5);
+    axisSvg += `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#e2e8f0" stroke-width="0.8"/>`;
+  });
+
+  let labelsSvg = '';
+  CATEGORIES.forEach((cat, i) => {
+    const p = getPoint(angles[i], 6.5);
+    const anchor = Math.abs(p.x - cx) < 5 ? 'middle' : p.x < cx ? 'end' : 'start';
+    const dy = Math.abs(p.y - cy) < 5 ? (p.y < cy ? '-0.5em' : '1em') : '0.35em';
+    labelsSvg += `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" dy="${dy}" font-size="11" fill="#475569" font-weight="500">${cat.name}</text>`;
+  });
+
+  let dataSvg = '';
+  const hasSelf = CATEGORIES.some(c => (selfScores[c.id] || 0) > 0);
+  const hasDir = CATEGORIES.some(c => (dirScores[c.id] || 0) > 0);
+
+  if (hasSelf) {
+    const points = CATEGORIES.map((cat, i) => {
+      const score = selfScores[cat.id] || 0;
+      const p = getPoint(angles[i], score);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+    dataSvg += `<polygon points="${points}" fill="rgba(59,130,246,0.15)" stroke="#3b82f6" stroke-width="2"/>`;
+    CATEGORIES.forEach((cat, i) => {
+      const score = selfScores[cat.id] || 0;
+      if (score > 0) {
+        const p = getPoint(angles[i], score);
+        dataSvg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#3b82f6"/>`;
+      }
+    });
+  }
+
+  if (hasDir) {
+    const points = CATEGORIES.map((cat, i) => {
+      const score = dirScores[cat.id] || 0;
+      const p = getPoint(angles[i], score);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+    dataSvg += `<polygon points="${points}" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3"/>`;
+    CATEGORIES.forEach((cat, i) => {
+      const score = dirScores[cat.id] || 0;
+      if (score > 0) {
+        const p = getPoint(angles[i], score);
+        dataSvg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#ef4444"/>`;
+      }
+    });
+  }
+
+  return `
+    <svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:${size}px;">
+      ${gridSvg}
+      ${axisSvg}
+      ${dataSvg}
+      ${labelsSvg}
+    </svg>
+  `;
+}
+
+// === Render: Overview ===
+function renderOverview() {
+  const periods = getAvailablePeriods();
+  const period = state.overviewPeriod;
+
+  let periodOptions = periods.map(p =>
+    `<option value="${p}" ${p === period ? 'selected' : ''}>${formatPeriod(p)}</option>`
+  ).join('');
+
+  const evalsInPeriod = state.evaluations.filter(e => e.period === period);
+
+  let tableRows = '';
+  let hasData = false;
+
+  state.staffList.forEach(staff => {
+    const ev = evalsInPeriod.find(e => e.staffId === staff.id);
+    if (!ev) {
+      tableRows += `
+        <tr>
+          <td class="staff-name-col" rowspan="2">${escapeHtml(staff.name)}</td>
+          <td class="type-self">自己</td>
+          ${CATEGORIES.map(() => '<td class="overview-cell">-</td>').join('')}
+          <td>-</td><td class="avg-col">-</td>
+        </tr>
+        <tr>
+          <td class="type-dir">院長</td>
+          ${CATEGORIES.map(() => '<td class="overview-cell">-</td>').join('')}
+          <td>-</td><td class="avg-col">-</td>
+        </tr>
+      `;
+      return;
+    }
+
+    hasData = true;
+    const hasSelf = countFilled(ev.selfScores) > 0;
+    const hasDir = countFilled(ev.directorScores) > 0;
+
+    tableRows += `
+      <tr style="cursor:pointer;" onclick="openEvaluation('${ev.id}')">
+        <td class="staff-name-col" rowspan="2">${escapeHtml(staff.name)}</td>
+        <td class="type-self">自己</td>
+        ${CATEGORIES.map(c => {
+          const s = ev.selfScores[c.id] || 0;
+          return `<td class="overview-cell" style="color:${s > 0 ? getScoreColor(s) : '#ccc'};font-weight:${s > 0 ? 600 : 400};">${s > 0 ? s : '-'}</td>`;
+        }).join('')}
+        <td style="font-weight:600;">${hasSelf ? calcTotal(ev.selfScores) : '-'}</td>
+        <td class="avg-col" style="color:${hasSelf ? getScoreColor(calcAvg(ev.selfScores)) : '#ccc'};">${hasSelf ? calcAvg(ev.selfScores).toFixed(1) : '-'}</td>
+      </tr>
+      <tr style="cursor:pointer;border-bottom:2px solid var(--border);" onclick="openEvaluation('${ev.id}')">
+        <td class="type-dir">院長</td>
+        ${CATEGORIES.map(c => {
+          const s = ev.directorScores[c.id] || 0;
+          return `<td class="overview-cell" style="color:${s > 0 ? getScoreColor(s) : '#ccc'};font-weight:${s > 0 ? 600 : 400};">${s > 0 ? s : '-'}</td>`;
+        }).join('')}
+        <td style="font-weight:600;">${hasDir ? calcTotal(ev.directorScores) : '-'}</td>
+        <td class="avg-col" style="color:${hasDir ? getScoreColor(calcAvg(ev.directorScores)) : '#ccc'};">${hasDir ? calcAvg(ev.directorScores).toFixed(1) : '-'}</td>
+      </tr>
+    `;
+  });
+
+  return `
+    <div class="main">
+      <div class="breadcrumb">
+        <a onclick="navigate('staff-list')">ホーム</a>
+        <span class="sep">&#x203a;</span>
+        <span>全体概要</span>
+      </div>
+      <div class="section-title">
+        <span>全体概要</span>
+        <select class="select" onchange="state.overviewPeriod=this.value;render();">
+          ${periodOptions}
+        </select>
+      </div>
+      ${state.staffList.length === 0 ? `
+        <div class="empty-state">
+          <div class="icon">&#x1f465;</div>
+          <p>まずスタッフを登録してください</p>
+        </div>
+      ` : `
+        <div class="card overview-table-wrapper">
+          <table class="overview-table">
+            <thead>
+              <tr>
+                <th style="text-align:left;min-width:80px;">氏名</th>
+                <th></th>
+                ${CATEGORIES.map(c => `<th>${c.name.length > 3 ? c.name.substring(0, 3) : c.name}</th>`).join('')}
+                <th>合計</th>
+                <th>平均</th>
+              </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+// === Render: Data Management ===
+function renderDataManagement() {
+  return `
+    <div class="main">
+      <div class="breadcrumb">
+        <a onclick="navigate('staff-list')">ホーム</a>
+        <span class="sep">&#x203a;</span>
+        <span>データ管理</span>
+      </div>
+      <div class="section-title">データ管理</div>
+      <div class="card">
+        <div class="data-stat">
+          <div class="data-stat-item">
+            <div class="data-stat-value">${state.staffList.length}</div>
+            <div class="data-stat-label">スタッフ数</div>
+          </div>
+          <div class="data-stat-item">
+            <div class="data-stat-value">${state.evaluations.length}</div>
+            <div class="data-stat-label">評価数</div>
+          </div>
+        </div>
+        <div class="data-actions">
+          <button class="btn btn-outline" onclick="exportData()">&#x1f4e5; データをエクスポート (JSON)</button>
+          <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">&#x1f4e4; データをインポート (JSON)</button>
+          <button class="btn btn-danger" onclick="confirmClearData()">&#x1f5d1; 全データ削除</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div style="font-size:13px;color:var(--text-secondary);line-height:1.8;">
+          <p><strong>エクスポート:</strong> 全データをJSONファイルとしてダウンロードします。バックアップとしてご利用ください。</p>
+          <p><strong>インポート:</strong> エクスポートしたJSONファイルを読み込みます。現在のデータは上書きされます。</p>
+          <p><strong>注意:</strong> データはブラウザのローカルストレージに保存されています。ブラウザのデータを消去すると失われるため、定期的なバックアップをお勧めします。</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// === Main Render ===
+function render() {
+  const app = document.getElementById('app');
+  let html = renderHeader();
+
+  switch (state.view) {
+    case 'staff-list':
+      html += renderStaffList();
+      break;
+    case 'staff-detail':
+      html += renderStaffDetail();
+      break;
+    case 'evaluation':
+      html += renderEvaluation();
+      break;
+    case 'overview':
+      html += renderOverview();
+      break;
+    case 'data':
+      html += renderDataManagement();
+      break;
+    default:
+      html += renderStaffList();
+  }
+
+  app.innerHTML = html;
+}
+
+// === Actions ===
+
+function showAddStaffModal() {
+  showModal(`
+    <div class="modal-title">スタッフ追加</div>
+    <div class="mb-16">
+      <label class="form-label">氏名</label>
+      <input class="input" id="new-staff-name" placeholder="例: 山田花子" autofocus>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="addStaff()">追加</button>
+    </div>
+  `);
+  setTimeout(() => {
+    const input = document.getElementById('new-staff-name');
+    if (input) {
+      input.focus();
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') addStaff(); });
+    }
+  }, 100);
+}
+
+function addStaff() {
+  const input = document.getElementById('new-staff-name');
+  const name = input ? input.value.trim() : '';
+  if (!name) { showToast('名前を入力してください'); return; }
+
+  state.staffList.push({ id: generateId(), name: name });
+  saveData();
+  closeModal();
+  render();
+  showToast(`${name}さんを追加しました`);
+}
+
+function showEditStaffModal(staffId) {
+  const staff = getStaffById(staffId);
+  if (!staff) return;
+  showModal(`
+    <div class="modal-title">名前変更</div>
+    <div class="mb-16">
+      <label class="form-label">氏名</label>
+      <input class="input" id="edit-staff-name" value="${escapeHtml(staff.name)}">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="editStaff('${staffId}')">保存</button>
+    </div>
+  `);
+  setTimeout(() => {
+    const input = document.getElementById('edit-staff-name');
+    if (input) {
+      input.focus();
+      input.select();
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') editStaff(staffId); });
+    }
+  }, 100);
+}
+
+function editStaff(staffId) {
+  const input = document.getElementById('edit-staff-name');
+  const name = input ? input.value.trim() : '';
+  if (!name) { showToast('名前を入力してください'); return; }
+  const staff = getStaffById(staffId);
+  if (staff) {
+    staff.name = name;
+    saveData();
+    closeModal();
+    render();
+    showToast('名前を変更しました');
+  }
+}
+
+function confirmDeleteStaff(staffId) {
+  const staff = getStaffById(staffId);
+  if (!staff) return;
+  const evalCount = state.evaluations.filter(e => e.staffId === staffId).length;
+  showModal(`
+    <div class="modal-title">スタッフ削除</div>
+    <p style="margin-bottom:8px;"><strong>${escapeHtml(staff.name)}</strong>さんを削除しますか?</p>
+    ${evalCount > 0 ? `<p style="color:var(--danger);font-size:13px;margin-bottom:16px;">この操作で${evalCount}件の評価データも削除されます。</p>` : ''}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-danger" onclick="deleteStaff('${staffId}')">削除する</button>
+    </div>
+  `);
+}
+
+function deleteStaff(staffId) {
+  state.staffList = state.staffList.filter(s => s.id !== staffId);
+  state.evaluations = state.evaluations.filter(e => e.staffId !== staffId);
+  saveData();
+  closeModal();
+  navigate('staff-list');
+  showToast('スタッフを削除しました');
+}
+
+function showNewEvalModal(staffId) {
+  const period = getCurrentPeriod();
+  const existing = state.evaluations.find(e => e.staffId === staffId && e.period === period);
+
+  if (existing) {
+    showModal(`
+      <div class="modal-title">新規評価</div>
+      <p style="margin-bottom:12px;">${formatPeriod(period)}の評価は既に存在します。</p>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">既存の評価を編集するか、別の期間を選択してください。</p>
+      <div class="mb-16">
+        <label class="form-label">期間</label>
+        <input class="input" id="new-eval-period" type="month" value="${period}">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+        <button class="btn btn-outline" onclick="openEvaluation('${existing.id}');closeModal();">既存を編集</button>
+        <button class="btn btn-primary" onclick="createEvalWithPeriod('${staffId}')">新規作成</button>
+      </div>
+    `);
+  } else {
+    showModal(`
+      <div class="modal-title">新規評価</div>
+      <div class="mb-16">
+        <label class="form-label">評価期間</label>
+        <input class="input" id="new-eval-period" type="month" value="${period}">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+        <button class="btn btn-primary" onclick="createEvalWithPeriod('${staffId}')">作成</button>
+      </div>
+    `);
+  }
+}
+
+function createEvalWithPeriod(staffId) {
+  const input = document.getElementById('new-eval-period');
+  const period = input ? input.value : getCurrentPeriod();
+  if (!period) { showToast('期間を選択してください'); return; }
+
+  const existing = state.evaluations.find(e => e.staffId === staffId && e.period === period);
+  if (existing) {
+    closeModal();
+    openEvaluation(existing.id);
+    showToast('既存の評価を開きました');
+    return;
+  }
+
+  const evalObj = {
+    id: generateId(),
+    staffId: staffId,
+    period: period,
+    selfScores: {},
+    directorScores: {},
+    selfComment: '',
+    directorComment: '',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  state.evaluations.push(evalObj);
+  saveData();
+  closeModal();
+  openEvaluation(evalObj.id);
+  showToast('新規評価を作成しました');
+}
+
+function openEvaluation(evalId) {
+  navigate('evaluation', { selectedEvalId: evalId, evalTab: 'self' });
+}
+
+function switchEvalTab(tab) {
+  state.evalTab = tab;
+  render();
+}
+
+function setScore(catId, score) {
+  const ev = getEvalById(state.selectedEvalId);
+  if (!ev) return;
+
+  const target = state.evalTab === 'self' ? ev.selfScores : ev.directorScores;
+
+  if (target[catId] === score) {
+    delete target[catId];
+  } else {
+    target[catId] = score;
+  }
+
+  ev.updatedAt = new Date().toISOString();
+  saveData();
+  render();
+}
+
+function saveComment(value) {
+  const ev = getEvalById(state.selectedEvalId);
+  if (!ev) return;
+
+  if (state.evalTab === 'self') {
+    ev.selfComment = value;
+  } else if (state.evalTab === 'director') {
+    ev.directorComment = value;
+  }
+  ev.updatedAt = new Date().toISOString();
+  saveData();
+}
+
+function saveCurrentEval() {
+  const ev = getEvalById(state.selectedEvalId);
+  if (!ev) return;
+
+  const commentArea = document.getElementById('eval-comment');
+  if (commentArea) {
+    if (state.evalTab === 'self') {
+      ev.selfComment = commentArea.value;
+    } else if (state.evalTab === 'director') {
+      ev.directorComment = commentArea.value;
+    }
+  }
+  ev.updatedAt = new Date().toISOString();
+  saveData();
+  showToast('保存しました');
+}
+
+function confirmDeleteEval(evalId) {
+  const ev = getEvalById(evalId);
+  if (!ev) return;
+  showModal(`
+    <div class="modal-title">評価削除</div>
+    <p style="margin-bottom:16px;">${formatPeriod(ev.period)}の評価を削除しますか?</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-danger" onclick="deleteEval('${evalId}')">削除する</button>
+    </div>
+  `);
+}
+
+function deleteEval(evalId) {
+  const ev = getEvalById(evalId);
+  if (!ev) return;
+  const staffId = ev.staffId;
+  state.evaluations = state.evaluations.filter(e => e.id !== evalId);
+  saveData();
+  closeModal();
+  navigate('staff-detail', { selectedStaffId: staffId });
+  showToast('評価を削除しました');
+}
+
+function showCriteriaModal(catId) {
+  const cat = CATEGORIES.find(c => c.id === catId);
+  if (!cat) return;
+
+  let listHtml = cat.criteria.map((c, i) =>
+    `<li><span class="criteria-score">${i + 1}</span><span>${escapeHtml(c)}</span></li>`
+  ).join('');
+
+  showModal(`
+    <div class="modal-title">${cat.name} - 評価基準</div>
+    <ul class="criteria-list">${listHtml}</ul>
+    ${cat.note ? `<div class="criteria-note">${escapeHtml(cat.note)}</div>` : ''}
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="closeModal()">閉じる</button>
+    </div>
+  `);
+}
+
+// === Data Import/Export ===
+function exportData() {
+  const data = {
+    exportedAt: new Date().toISOString(),
+    version: 1,
+    staffList: state.staffList,
+    evaluations: state.evaluations
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `dh_eval_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('データをエクスポートしました');
+}
+
+document.getElementById('import-file').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const data = JSON.parse(evt.target.result);
+      if (!data.staffList || !data.evaluations) {
+        showToast('無効なデータファイルです');
+        return;
+      }
+      showModal(`
+        <div class="modal-title">データインポート</div>
+        <p style="margin-bottom:8px;">このファイルをインポートすると、現在のデータが上書きされます。</p>
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+          スタッフ: ${data.staffList.length}名 / 評価: ${data.evaluations.length}件
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+          <button class="btn btn-primary" onclick="doImport()">インポート</button>
+        </div>
+      `);
+      window._pendingImport = data;
+    } catch (err) {
+      showToast('ファイルの読み込みに失敗しました');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+function doImport() {
+  if (window._pendingImport) {
+    state.staffList = window._pendingImport.staffList;
+    state.evaluations = window._pendingImport.evaluations;
+    saveData();
+    window._pendingImport = null;
+    closeModal();
+    navigate('staff-list');
+    showToast('データをインポートしました');
+  }
+}
+
+function confirmClearData() {
+  showModal(`
+    <div class="modal-title" style="color:var(--danger);">全データ削除</div>
+    <p style="margin-bottom:16px;">全てのスタッフと評価データを削除しますか？この操作は取り消せません。</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-danger" onclick="clearAllData()">全て削除する</button>
+    </div>
+  `);
+}
+
+function clearAllData() {
+  state.staffList = [];
+  state.evaluations = [];
+  saveData();
+  closeModal();
+  navigate('staff-list');
+  showToast('全データを削除しました');
+}
+
+// === Utility ===
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// === Initialization ===
+loadData();
+render();
+</script>
+</body>
+</html>
